@@ -1,0 +1,13 @@
+{
+  "name": "ua-framework-marketplace",
+  "owner": {
+    "name": "The League of Amazing Programmers"
+  },
+  "plugins": [
+    {
+      "name": "ua-framework",
+      "source": "./plugins/ua-framework",
+      "description": "A three-stage AI-assisted framework that guides students through product development from initial idea to specification and wireframes."
+    }
+  ]
+}
