@@ -1,0 +1,30 @@
+---
+import Wireframe from '../layouts/Wireframe.astro';
+
+// The index page is the screen inventory — a list of every wireframe in this
+// project. Update it as screens are added.
+
+const screens = [
+  // { name: 'Login', href: '/login', purpose: 'Authenticate the user.' },
+  // Add a screen here every time you add a new .astro page.
+];
+---
+<Wireframe title="Screen Inventory">
+  <p>This is the wireframe project for the UA project. Each screen below is a wireframe page. Click into one to walk a scenario through it.</p>
+
+  {screens.length === 0 ? (
+    <p><em>No screens yet. Add wireframe pages under <code>src/pages/</code> and list them here.</em></p>
+  ) : (
+    <ul>
+      {screens.map((s) => (
+        <li>
+          <a href={s.href}><strong>{s.name}</strong></a> — {s.purpose}
+        </li>
+      ))}
+    </ul>
+  )}
+
+  <div class="scenario-note">
+    <p><strong>How to walk a scenario:</strong> open <code>ua5-stage-2-analysis.md</code>, pick a scenario, click into the starting screen below, then click the next link the way the user would. If you hit a dead end or a screen that's missing what the next step needs, the wireframe (or the screen description in <code>ua6-specification.md</code>) is wrong.</p>
+  </div>
+</Wireframe>
