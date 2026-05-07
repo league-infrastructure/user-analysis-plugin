@@ -1,5 +1,6 @@
-# deploy.config.yaml — project-level deploy settings.
+# config/deploy.config.yaml — project-level deploy settings.
 # Read by scripts/deploy.sh. Commit this file. Do NOT put secrets in it.
+# Lives under config/ alongside dotconfig environments and per-developer overrides.
 
 project: "{{APP_NAME}}"
 default_backend: compose

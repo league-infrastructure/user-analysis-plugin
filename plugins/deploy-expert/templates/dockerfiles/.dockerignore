@@ -38,7 +38,6 @@ coverage
 .env.*
 !.env.example
 config/
-deploy.config.yaml
 
 # Logs
 *.log

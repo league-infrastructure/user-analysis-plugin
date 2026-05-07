@@ -33,7 +33,7 @@ if [[ -z "$ENV_NAME" ]]; then
   exit 2
 fi
 
-# --- read deploy.config.yaml (project-level deploy settings) ----------------
+# --- read config/deploy.config.yaml (project-level deploy settings) ----------------
 # This is a small YAML file you commit. Example:
 #
 #   default_backend: compose
@@ -52,7 +52,7 @@ fi
 #     render-prod:
 #       backend: render
 #
-DEPLOY_CFG="${DEPLOY_CONFIG:-deploy.config.yaml}"
+DEPLOY_CFG="${DEPLOY_CONFIG:-config/deploy.config.yaml}"
 
 if [[ ! -f "$DEPLOY_CFG" ]]; then
   echo "error: $DEPLOY_CFG not found." >&2

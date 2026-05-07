@@ -7,7 +7,7 @@ allowed-tools: Read, mcp__workspace__bash
 
 Survey the project's deployment state and report a punch list:
 
-1. Read `deploy.config.yaml`. List each environment with its backend.
+1. Read `config/deploy.config.yaml`. List each environment with its backend.
 2. For each `compose`/`swarm` env with a configured context: check whether the context exists locally (`docker context inspect`). Mark missing ones.
 3. Show the *current* docker context (`docker context show`).
 4. For local/current-context envs, run `docker compose ps` (with the right `-f` files) and show running services.

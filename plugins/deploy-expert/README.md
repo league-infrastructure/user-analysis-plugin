@@ -5,7 +5,7 @@ A Claude Code plugin that turns "I need to deploy this" into one-command-per-env
 ## What it does
 
 - Interviews you about your project (and probes the filesystem first so it doesn't ask things it can answer itself).
-- Generates a coherent set of files: `Dockerfile`, `docker-compose.yaml` (prod), `docker-compose.dev.yaml`, `scripts/deploy.sh`, `scripts/config-load.sh`, `deploy.config.yaml`, plus task-runner glue (`Makefile` / `package.json` / `Justfile` / `Taskfile.yml`).
+- Generates a coherent set of files: `Dockerfile`, `docker-compose.yaml` (prod), `docker-compose.dev.yaml`, `scripts/deploy.sh`, `scripts/config-load.sh`, `config/deploy.config.yaml`, plus task-runner glue (`Makefile` / `package.json` / `Justfile` / `Taskfile.yml`).
 - Wires config to [dotconfig](https://github.com/ericbusboom/dotconfig) when it's available, falls back to `.env.<env>` otherwise.
 - Uses Docker contexts for remote credentials. No SSH details in scripts.
 - Knows the difference between dev (bind-mount source, no restart) and prod (pinned tags, healthchecks, restart policy).

@@ -35,8 +35,13 @@ When invoked on a fresh project, run a short interview using `AskUserQuestion`. 
 1. **Destinations per environment.** "Where does dev go? Where does prod go?" Options: local Docker, remote docker context (orbstack / lab box / ssh://), Docker Swarm, Fly.io, Render, ECS, other.
 2. **Topology.** Single web service? Web + worker? Database as a service in compose, or external (managed Postgres, Supabase, RDS)?
 3. **Config source.** dotconfig already / dotconfig new / plain `.env.<env>` files / something else.
-4. **Task runner(s).** Make, npm scripts, Justfile, Taskfile — pick the ones that match how the team already works.
-5. **Domain / proxy** (only if a destination is non-PaaS). Default assumption: an **external Caddy** (caddy-docker-proxy) is already running on the host, and the project just needs the right Caddy labels on its compose services. Only generate a Caddy service / `Caddyfile` inside this project if the user explicitly asks for it. Other proxies (Traefik, bare port) are opt-in.
+4. **Build strategy** per environment. Three options (see `reference/build-strategies.md`):
+   - **Build on remote** — `build:` in compose, remote daemon builds. Compose only, never Swarm.
+   - **Build locally → push to GHCR** — multi-arch buildx, the default for prod and the only option for Swarm. Plugin ships `templates/scripts/build_image.sh`; copy it as `scripts/build_image.sh`. Auth uses `GITHUB_TOKEN` only.
+   - **Build locally → ship over SSH** — `docker save | ssh … docker load`. Rare; only when no registry is reachable.
+   Pick the simplest that satisfies the constraints. Version bumping is **external** to the build script (`clasi version bump`); don't add it back in.
+5. **Task runner(s).** Make, npm scripts, Justfile, Taskfile — pick the ones that match how the team already works.
+6. **Domain / proxy** (only if a destination is non-PaaS). Default assumption: an **external Caddy** (caddy-docker-proxy) is already running on the host, and the project just needs the right Caddy labels on its compose services. Only generate a Caddy service / `Caddyfile` inside this project if the user explicitly asks for it. Other proxies (Traefik, bare port) are opt-in.
 
    Inferring the wildcard domain: the SSH host of the target docker context is usually the root of the wildcard. Run `docker context inspect <ctx> --format '{{.Endpoints.docker.Host}}'` — if it returns `ssh://user@ps.jointheleague.org`, propose `<app>.ps.jointheleague.org` as the default rather than asking blind. See `reference/caddy-labels.md` for label syntax (compose vs. swarm `deploy.labels`).
 
@@ -81,10 +86,11 @@ Order matters — write in this order so each step is verifiable:
 6. **`docker-stack.yaml`** *(Swarm only)* — same services, with `deploy:` blocks (replicas, update_config, secrets).
 7. **`fly.toml`** *(Fly only)* — primary region, `[env]`, `[[services]]`, `[mounts]` if persistent.
 8. **`render.yaml`** *(Render only)* — blueprint with services + databases.
-9. **`scripts/deploy.sh`** — the runtime. Detects environment, sources config, picks compose files, switches docker context, dispatches to the right backend. See `scripts/deploy.sh` in this plugin for the canonical version — copy and parameterize, don't reinvent.
-10. **`scripts/config-load.sh`** — adapter that produces `.env` for a deployment. Wraps `dotconfig load` with a fallback to `.env.<env>`.
-11. **Task runner files** — `Makefile`, `package.json` scripts, `Justfile`, `Taskfile.yml`. Generate the ones the user picked, with identical targets across them: `deploy-<env>`, `build-<env>`, `logs-<env>`, `down-<env>`, `secrets-sync-<env>`.
-12. **`README-deploy.md`** — short, lists the one-command-per-env entry points and what they do.
+9. **`scripts/build_image.sh`** *(only when build strategy = push-to-registry, including all Swarm)* — copy from `templates/scripts/build_image.sh` and parameterize `BUILDER_NAME`. Do not re-add the `BUMP_VERSION` logic; bumping is a separate `clasi version bump` step. Do not re-introduce `GHCR_USERNAME` / `GITHUB_USERNAME` / `GITHUB_ACTOR` env fallbacks — `GITHUB_TOKEN` is sufficient.
+10. **`scripts/deploy.sh`** — the runtime. Detects environment, sources config, picks compose files, switches docker context, dispatches to the right backend. See `scripts/deploy.sh` in this plugin for the canonical version — copy and parameterize, don't reinvent.
+11. **`scripts/config-load.sh`** — adapter that produces `.env` for a deployment. Wraps `dotconfig load` with a fallback to `.env.<env>`.
+12. **Task runner files** — `Makefile`, `package.json` scripts, `Justfile`, `Taskfile.yml`. Generate the ones the user picked, with identical targets across them: `deploy-<env>`, `build-<env>`, `logs-<env>`, `down-<env>`, `secrets-sync-<env>`, `smoke-<env>`. The `build-<env>` target should call `scripts/build_image.sh` for push-to-registry strategies, or `docker compose build` for build-on-remote. The `smoke-<env>` target retries `curl` against the deployed URL and tails logs (see "Post-deploy verification"); `deploy-<env>` invokes `smoke-<env>` as its final step.
+13. **`README-deploy.md`** — short, lists the one-command-per-env entry points and what they do.
 
 ## dotconfig integration
 
@@ -128,6 +134,18 @@ After generating files:
 2. Run `docker compose -f docker-compose.yaml config` to validate prod compose parses.
 3. Run `make -n deploy-prod` (or equivalent for the chosen runner) and show the planned commands.
 4. Tell the user the single command to deploy each env. Stop.
+
+## Post-deploy verification (mandatory)
+
+A deploy isn't done when the command exits 0. It's done when you've **seen the running thing respond**. Every time you run a deploy — including dev — you do all of the following before reporting success:
+
+1. **Hit the endpoint.** `curl -fsS -o /dev/null -w '%{http_code}\n' https://<host>/` (or the health path if the app has one — `/health`, `/healthz`, `/_status`). Containers take time to come up; retry up to ~10 times with a 2–3s sleep between attempts before declaring failure. A 200/204/3xx is pass; a connection refused or 5xx means keep retrying or dig in.
+2. **Read the logs.** `docker compose logs --tail=100 <service>` (or `docker service logs --tail=100 <stack>_<service>` for swarm). Skim for stack traces, "address already in use," missing-env errors, crash loops. Don't just glance — actually report what you saw to the user, even if it's "clean startup, no warnings."
+3. **Confirm container state.** `docker compose ps` (or `docker stack ps <stack> --no-trunc` for swarm). Every service should be `running` / `healthy`. If anything is `restarting`, that's a failed deploy regardless of what curl returned.
+
+If any of the three fails, do **not** tell the user it deployed. Surface the failing output verbatim and stop. Generated task-runner targets should make this easy: `make smoke-<env>` should curl + tail logs in one command, and `make deploy-<env>` should call `smoke-<env>` automatically at the end.
+
+For build-on-remote and push-to-registry deploys alike, this verification runs against the remote host (via the deploy context), not localhost. For Fly/Render, use the provider's URL — same rules apply.
 
 ## Companion files in this plugin
 

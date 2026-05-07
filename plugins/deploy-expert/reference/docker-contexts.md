@@ -12,7 +12,7 @@ docker context use default  # back to local
 ## Why deploy-expert uses contexts
 
 - Credentials live in your SSH config / agent, not in the project.
-- A repo can be deployed to multiple machines just by naming a different context per environment in `deploy.config.yaml`.
+- A repo can be deployed to multiple machines just by naming a different context per environment in `config/deploy.config.yaml`.
 - Same compose files work locally and remote; only the context changes.
 
 ## Common patterns

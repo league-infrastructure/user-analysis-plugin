@@ -22,9 +22,14 @@ Ask the user only the questions whose answers the probe didn't reveal. Use `AskU
    - prod: same options
 3. **Topology**: single service / web+worker / web+db / web+worker+db / external db.
 4. **Config source**: dotconfig (existing/new) / plain `.env.<env>` / both.
-5. **Task runner(s)**: Make / npm scripts / Just / Taskfile (multi-select).
-6. **Domain + reverse proxy** (only if a destination is non-PaaS). Default: an **external Caddy** (caddy-docker-proxy) already runs on the host — add Caddy labels to the compose services. For swarm, labels go under `deploy.labels`, not service-level `labels`. Only deploy Caddy itself in this project, or use Traefik / bare port, if the user explicitly says so.
-7. **Wildcard domain.** Probe `docker context inspect <ctx> --format '{{.Endpoints.docker.Host}}'` to get the SSH host — that's almost always the wildcard root (e.g. `ssh://deploy@ps.jointheleague.org` → `<app>.ps.jointheleague.org`). Offer the inferred hostname as the default; only ask if the probe fails or the user wants something else. See `reference/caddy-labels.md`.
+5. **Build strategy** per environment (see `reference/build-strategies.md`):
+   - **build-on-remote** — only valid for plain compose, never swarm. Compose has `build:`, no registry needed.
+   - **push-to-ghcr** — multi-arch buildx + GHCR. Required for swarm; the right default for prod compose. Generates `scripts/build_image.sh`. Auth: `GITHUB_TOKEN` only — do NOT add username env-var fallbacks.
+   - **ssh-load** — `docker save | ssh … docker load`. Only when the user explicitly says no registry is reachable.
+   Version bumping is external (`clasi version bump`); the build script must not embed it.
+6. **Task runner(s)**: Make / npm scripts / Just / Taskfile (multi-select).
+7. **Domain + reverse proxy** (only if a destination is non-PaaS). Default: an **external Caddy** (caddy-docker-proxy) already runs on the host — add Caddy labels to the compose services. For swarm, labels go under `deploy.labels`, not service-level `labels`. Only deploy Caddy itself in this project, or use Traefik / bare port, if the user explicitly says so.
+8. **Wildcard domain.** Probe `docker context inspect <ctx> --format '{{.Endpoints.docker.Host}}'` to get the SSH host — that's almost always the wildcard root (e.g. `ssh://deploy@ps.jointheleague.org` → `<app>.ps.jointheleague.org`). Offer the inferred hostname as the default; only ask if the probe fails or the user wants something else. See `reference/caddy-labels.md`.
 
 Don't ask things the probe answered. Don't ask 15 questions; cap at 5 plus follow-ups.
 
@@ -37,7 +42,7 @@ Print a short plan: which files will be created or modified. Examples:
 >   - docker-compose.yaml (web + db postgres:16)
 >   - docker-compose.dev.yaml (bind-mount, dev command)
 >   - scripts/deploy.sh, scripts/config-load.sh
->   - deploy.config.yaml (dev → local, prod → context `lab-prod`)
+>   - config/deploy.config.yaml (dev → local, prod → context `lab-prod`)
 >   - Makefile + package.json scripts
 >   - .dockerignore (extending existing if present)
 >

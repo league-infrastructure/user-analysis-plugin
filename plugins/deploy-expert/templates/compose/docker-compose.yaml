@@ -40,7 +40,7 @@ services:
       timeout: 3s
       retries: 5
 
-# Custom extension fields read by scripts/deploy.sh and deploy.config.yaml
+# Custom extension fields read by scripts/deploy.sh and config/deploy.config.yaml
 x-deploy:
   project: "{{APP_NAME}}"
   default_action: up

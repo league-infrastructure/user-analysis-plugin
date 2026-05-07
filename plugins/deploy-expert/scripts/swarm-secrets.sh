@@ -7,7 +7,7 @@
 # Existing secrets with the same name are removed and recreated (Swarm secrets
 # are immutable; rotation requires recreate).
 #
-# Only KEYs listed in deploy.config.yaml under environments.<env>.swarm_secrets
+# Only KEYs listed in config/deploy.config.yaml under environments.<env>.swarm_secrets
 # are turned into secrets. Everything else is left as plain env in compose.
 
 set -euo pipefail
@@ -16,7 +16,7 @@ ENV_FILE="${1:-}"
 STACK="${2:-}"
 [[ -z "$ENV_FILE" || -z "$STACK" ]] && { echo "Usage: $0 <env_file> <stack>" >&2; exit 2; }
 
-DEPLOY_CFG="${DEPLOY_CONFIG:-deploy.config.yaml}"
+DEPLOY_CFG="${DEPLOY_CONFIG:-config/deploy.config.yaml}"
 
 # Read the allowed-secret list
 if command -v yq >/dev/null 2>&1; then

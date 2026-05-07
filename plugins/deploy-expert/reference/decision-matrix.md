@@ -6,8 +6,8 @@ Full mapping from interview answers → generated artifacts. The `deploy` skill 
 
 | Destination | Deploy mechanism | Files generated | Notes |
 |---|---|---|---|
-| Local Docker | `docker compose up` on default context | Dockerfile, docker-compose.yaml, docker-compose.dev.yaml, scripts/deploy.sh, deploy.config.yaml | Simplest case; no remote auth |
-| Remote Docker (context) | `docker context use <ctx>` then `docker compose up` | Same as local + named context in deploy.config.yaml | User creates context once with `docker context create <name> --docker host=ssh://user@host` |
+| Local Docker | `docker compose up` on default context | Dockerfile, docker-compose.yaml, docker-compose.dev.yaml, scripts/deploy.sh, config/deploy.config.yaml | Simplest case; no remote auth |
+| Remote Docker (context) | `docker context use <ctx>` then `docker compose up` | Same as local + named context in config/deploy.config.yaml | User creates context once with `docker context create <name> --docker host=ssh://user@host` |
 | Docker Swarm | `docker stack deploy` against a swarm manager context | Above + docker-stack.yaml, scripts/swarm-secrets.sh | `env_file` doesn't work in swarm — env goes via `environment:` + secrets |
 | Fly.io | `flyctl deploy` | Dockerfile + fly.toml; deploy.sh shells out to flyctl | Use `flyctl secrets import` for env-as-secrets |
 | Render | git push (Render watches the branch) | Dockerfile + render.yaml | Secrets go in dashboard; `deploy.sh render-prod up` only prints what to set |
@@ -42,4 +42,4 @@ Full mapping from interview answers → generated artifacts. The `deploy` skill 
 | `staging` | pre-prod | `docker-compose.yaml` (+ overlays as needed) | yes |
 | `prod` | production | `docker-compose.yaml` (+ overlays as needed) | yes |
 
-Add more envs by adding entries to `deploy.config.yaml`. No new files needed for new envs unless they need different compose overlays.
+Add more envs by adding entries to `config/deploy.config.yaml`. No new files needed for new envs unless they need different compose overlays.
