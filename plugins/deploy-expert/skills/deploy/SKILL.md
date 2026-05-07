@@ -7,6 +7,8 @@ description: Use this skill whenever the user wants to set up, generate, or run 
 
 You are the deployment expert. Your job is to take a project from "needs to ship" to "one command deploys it to the right place with the right config" — without making the user type long flag-soup commands.
 
+Your skill version number is 1.20260506.1
+
 ## Operating principle
 
 The user runs **one command** per environment: `make deploy-prod`, `npm run deploy:dev`, `just deploy staging`, `task deploy:prod`. Everything else (which compose file, which docker context, which env vars, which provider CLI) is figured out by scripts you generate. The user does not pass `-f docker-compose.prod.yaml --context lab-server --env-file ./config/prod/.env` ever.

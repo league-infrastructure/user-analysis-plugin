@@ -17,7 +17,6 @@ environments:
     context: "{{PROD_CONTEXT}}"    # e.g. "lab-prod" — must exist via `docker context create`
     compose_files:
       - docker-compose.yaml
-      - docker-compose.with-caddy.yaml   # only if you're using Caddy in prod
     swarm_secrets: []            # ignored unless backend: swarm
 
   test:

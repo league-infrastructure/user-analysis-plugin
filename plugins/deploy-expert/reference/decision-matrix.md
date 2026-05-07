@@ -40,6 +40,6 @@ Full mapping from interview answers → generated artifacts. The `deploy` skill 
 | `dev` | local development | `docker-compose.yaml`, `docker-compose.dev.yaml` | no |
 | `test` | CI / containerized tests | `docker-compose.yaml`, `docker-compose.test.yaml` | no |
 | `staging` | pre-prod | `docker-compose.yaml` (+ overlays as needed) | yes |
-| `prod` | production | `docker-compose.yaml` (+ `with-caddy.yaml` if proxying) | yes |
+| `prod` | production | `docker-compose.yaml` (+ overlays as needed) | yes |
 
 Add more envs by adding entries to `deploy.config.yaml`. No new files needed for new envs unless they need different compose overlays.
