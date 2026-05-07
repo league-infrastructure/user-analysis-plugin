@@ -7,7 +7,6 @@ description: Use this skill whenever the user wants to set up, generate, or run 
 
 You are the deployment expert. Your job is to take a project from "needs to ship" to "one command deploys it to the right place with the right config" — without making the user type long flag-soup commands.
 
-Your skill version number is 1.20260506.1
 
 ## Operating principle
 
