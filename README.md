@@ -1,4 +1,4 @@
-# UA Framework Marketplace
+# League Claude Plugin Marketplace
 
 This repository is a multi-plugin Claude marketplace. Plugins live under `plugins/`, and the root `.claude-plugin/marketplace.json` registers which ones Claude can install.
 
