@@ -36,7 +36,9 @@ When invoked on a fresh project, run a short interview using `AskUserQuestion`. 
 2. **Topology.** Single web service? Web + worker? Database as a service in compose, or external (managed Postgres, Supabase, RDS)?
 3. **Config source.** dotconfig already / dotconfig new / plain `.env.<env>` files / something else.
 4. **Task runner(s).** Make, npm scripts, Justfile, Taskfile — pick the ones that match how the team already works.
-5. **Domain / proxy** (only if a destination is non-PaaS). Caddy in front? Traefik? Bare port?
+5. **Domain / proxy** (only if a destination is non-PaaS). Default assumption: an **external Caddy** (caddy-docker-proxy) is already running on the host, and the project just needs the right Caddy labels on its compose services. Only generate a Caddy service / `Caddyfile` inside this project if the user explicitly asks for it. Other proxies (Traefik, bare port) are opt-in.
+
+   Inferring the wildcard domain: the SSH host of the target docker context is usually the root of the wildcard. Run `docker context inspect <ctx> --format '{{.Endpoints.docker.Host}}'` — if it returns `ssh://user@ps.jointheleague.org`, propose `<app>.ps.jointheleague.org` as the default rather than asking blind. See `reference/caddy-labels.md` for label syntax (compose vs. swarm `deploy.labels`).
 
 Skip questions whose answer is obvious from the probe — if you find a `package.json` with a `start` script, don't ask whether it's Node.
 

@@ -23,7 +23,8 @@ Ask the user only the questions whose answers the probe didn't reveal. Use `AskU
 3. **Topology**: single service / web+worker / web+db / web+worker+db / external db.
 4. **Config source**: dotconfig (existing/new) / plain `.env.<env>` / both.
 5. **Task runner(s)**: Make / npm scripts / Just / Taskfile (multi-select).
-6. **Domain + reverse proxy** (only if a destination is non-PaaS): bare port / Caddy / Traefik.
+6. **Domain + reverse proxy** (only if a destination is non-PaaS). Default: an **external Caddy** (caddy-docker-proxy) already runs on the host — add Caddy labels to the compose services. For swarm, labels go under `deploy.labels`, not service-level `labels`. Only deploy Caddy itself in this project, or use Traefik / bare port, if the user explicitly says so.
+7. **Wildcard domain.** Probe `docker context inspect <ctx> --format '{{.Endpoints.docker.Host}}'` to get the SSH host — that's almost always the wildcard root (e.g. `ssh://deploy@ps.jointheleague.org` → `<app>.ps.jointheleague.org`). Offer the inferred hostname as the default; only ask if the probe fails or the user wants something else. See `reference/caddy-labels.md`.
 
 Don't ask things the probe answered. Don't ask 15 questions; cap at 5 plus follow-ups.
 
