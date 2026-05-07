@@ -1,0 +1,33 @@
+# docker-compose.with-caddy.yaml — overlay that adds a Caddy reverse proxy
+# in front of `web` for non-PaaS production deployments. Use this when you
+# deploy to your own server via a Docker context.
+#
+# Run with:
+#   docker compose -f docker-compose.yaml -f docker-compose.with-caddy.yaml up -d
+#
+# Caddyfile is expected at ./Caddyfile. Domain comes from $DOMAIN in the env file.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    environment:
+      DOMAIN: ${DOMAIN}
+    depends_on:
+      - web
+
+  web:
+    # web no longer publishes ports to the host; Caddy reaches it on the docker network
+    ports: !reset []
+
+volumes:
+  caddy-data:
+  caddy-config:

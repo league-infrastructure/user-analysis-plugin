@@ -1,0 +1,33 @@
+# render.yaml — Render Blueprint.
+# Connect this repo in the Render dashboard once; subsequent deploys are git-push.
+#
+# Secrets: do NOT put secrets in this file. Set them in the Render dashboard
+# under each service's Environment tab, or use `scripts/deploy.sh render-prod up`
+# which prints the env vars to copy.
+
+services:
+  - type: web
+    name: "{{APP_NAME}}"
+    runtime: docker
+    plan: starter
+    region: "{{RENDER_REGION}}"      # e.g. "oregon"
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 8080
+      - key: DATABASE_URL
+        fromDatabase:
+          name: "{{APP_NAME}}-db"
+          property: connectionString
+      - key: SESSION_SECRET
+        sync: false              # set manually in dashboard
+
+databases:
+  - name: "{{APP_NAME}}-db"
+    plan: free
+    databaseName: app
+    user: app

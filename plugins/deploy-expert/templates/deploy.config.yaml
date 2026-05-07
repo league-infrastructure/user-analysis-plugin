@@ -1,0 +1,48 @@
+# deploy.config.yaml — project-level deploy settings.
+# Read by scripts/deploy.sh. Commit this file. Do NOT put secrets in it.
+
+project: "{{APP_NAME}}"
+default_backend: compose
+
+environments:
+  dev:
+    backend: compose
+    context: ""                  # blank = current docker context (usually local)
+    compose_files:
+      - docker-compose.yaml
+      - docker-compose.dev.yaml
+
+  prod:
+    backend: compose
+    context: "{{PROD_CONTEXT}}"    # e.g. "lab-prod" — must exist via `docker context create`
+    compose_files:
+      - docker-compose.yaml
+      - docker-compose.with-caddy.yaml   # only if you're using Caddy in prod
+    swarm_secrets: []            # ignored unless backend: swarm
+
+  test:
+    backend: compose
+    compose_files:
+      - docker-compose.yaml
+      - docker-compose.test.yaml
+
+  # Examples — uncomment / adapt as needed
+  # fly-prod:
+  #   backend: fly
+  #   app: {{APP_NAME}}
+  #   config: fly.toml
+  #
+  # render-prod:
+  #   backend: render
+  #   service: {{APP_NAME}}
+  #
+  # swarm-prod:
+  #   backend: swarm
+  #   context: swarm-mgr
+  #   stack: {{APP_NAME}}
+  #   stack_file: docker-stack.yaml
+  #   swarm_secrets:
+  #     - DATABASE_URL
+  #     - SESSION_SECRET
+  #     - POSTGRES_USER
+  #     - POSTGRES_PASSWORD

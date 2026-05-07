@@ -1,0 +1,26 @@
+# docker-compose.dev.yaml — overlay applied AFTER docker-compose.yaml.
+# Run with: docker compose -f docker-compose.yaml -f docker-compose.dev.yaml up
+# (deploy.sh does this for you.)
+#
+# Differences from prod:
+#   - bind-mounts source for hot reload
+#   - drops restart policy (you want crashes to be loud)
+#   - exposes db port on host
+#   - command override for dev runner if applicable
+
+services:
+  web:
+    build:
+      target: builder        # use the builder stage, which has dev deps
+    restart: "no"
+    volumes:
+      - ./:/app
+      - /app/node_modules    # don't shadow installed deps; remove for non-Node
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+    command: ["npm", "run", "dev"]   # adjust for non-Node
+
+  db:
+    ports:
+      - "5432:5432"   # exposed for psql / GUI clients

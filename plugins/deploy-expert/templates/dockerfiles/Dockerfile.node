@@ -1,0 +1,41 @@
+# Multi-stage Node.js Dockerfile.
+# Replace {{APP_NAME}} and adjust the start command for your project.
+# Assumes npm; swap for pnpm/yarn as needed.
+
+ARG NODE_VERSION=22
+
+# ---- builder ---------------------------------------------------------------
+FROM node:${NODE_VERSION}-bookworm-slim AS builder
+WORKDIR /app
+
+# Cache deps independently of source
+COPY package.json package-lock.json* ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
+
+COPY . .
+RUN npm run build || echo "no build step"
+
+# Drop dev deps
+RUN npm prune --omit=dev
+
+# ---- runtime ---------------------------------------------------------------
+FROM node:${NODE_VERSION}-bookworm-slim AS runtime
+WORKDIR /app
+
+# Non-root user
+RUN groupadd --system --gid 1001 app \
+ && useradd --system --uid 1001 --gid app --shell /sbin/nologin app
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+COPY --from=builder --chown=app:app /app /app
+
+USER app
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+CMD ["node", "dist/index.js"]

@@ -1,0 +1,49 @@
+# docker-compose.yaml — production shape.
+# This file is the BASE. dev / test variants override via -f docker-compose.dev.yaml.
+#
+# Substitutions ({{...}}) are placeholders the deploy-expert skill replaces at generate time.
+# Runtime variables ($VAR) come from --env-file (loaded by scripts/config-load.sh).
+
+services:
+  web:
+    image: "${IMAGE_REPO:-{{APP_NAME}}}:${IMAGE_TAG:-latest}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${PORT:-{{DEFAULT_PORT}}}:{{DEFAULT_PORT}}"
+    env_file:
+      - ${ENV_FILE:-.env.runtime}
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget -qO- http://localhost:${PORT:-{{DEFAULT_PORT}}}/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+# Custom extension fields read by scripts/deploy.sh and deploy.config.yaml
+x-deploy:
+  project: "{{APP_NAME}}"
+  default_action: up
+
+volumes:
+  db-data:

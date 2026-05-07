@@ -1,0 +1,85 @@
+# docker-stack.yaml — Docker Swarm stack file.
+# Deploy with: docker stack deploy -c docker-stack.yaml --with-registry-auth {{APP_NAME}}
+#
+# Differences from compose:
+#   - `deploy:` blocks (replicas, update_config, restart_policy)
+#   - `secrets:` mounted as files at /run/secrets/<name>
+#   - `env_file` is not honored by swarm — use environment + secrets instead
+#
+# Convention: secret names are stack-prefixed at create time
+# (scripts/swarm-secrets.sh creates `<stack>_<KEY>`). The references below
+# use bare KEY names; Swarm resolves them via the `secrets:` block at the
+# bottom of this file. {{APP_NAME}} is the stack name and is the same prefix
+# scripts/swarm-secrets.sh uses.
+
+services:
+  web:
+    image: "${IMAGE_REPO}:${IMAGE_TAG:-latest}"
+    environment:
+      PORT: "${PORT:-8080}"
+      DATABASE_URL_FILE: /run/secrets/DATABASE_URL
+      SESSION_SECRET_FILE: /run/secrets/SESSION_SECRET
+    secrets:
+      - DATABASE_URL
+      - SESSION_SECRET
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:${PORT:-8080}/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - app
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER_FILE: /run/secrets/POSTGRES_USER
+      POSTGRES_PASSWORD_FILE: /run/secrets/POSTGRES_PASSWORD
+      POSTGRES_DB: "${POSTGRES_DB:-app}"
+    secrets:
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    deploy:
+      placement:
+        constraints: [node.role == manager]
+    networks:
+      - app
+
+# In Swarm, "external" secrets must already exist. swarm-secrets.sh creates
+# them, prefixed with the stack name. The `name:` field below tells Swarm
+# the actual external secret name to bind.
+secrets:
+  DATABASE_URL:
+    external: true
+    name: "{{APP_NAME}}_DATABASE_URL"
+  SESSION_SECRET:
+    external: true
+    name: "{{APP_NAME}}_SESSION_SECRET"
+  POSTGRES_USER:
+    external: true
+    name: "{{APP_NAME}}_POSTGRES_USER"
+  POSTGRES_PASSWORD:
+    external: true
+    name: "{{APP_NAME}}_POSTGRES_PASSWORD"
+
+volumes:
+  db-data:
+
+networks:
+  app:
+    driver: overlay

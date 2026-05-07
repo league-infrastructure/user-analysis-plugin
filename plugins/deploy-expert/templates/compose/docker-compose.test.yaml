@@ -1,0 +1,20 @@
+# docker-compose.test.yaml — ephemeral test overlay.
+# Run with: docker compose -f docker-compose.yaml -f docker-compose.test.yaml run --rm web npm test
+
+services:
+  web:
+    build:
+      target: builder
+    command: ["npm", "test"]
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  db:
+    image: postgres:16-alpine
+    tmpfs:
+      - /var/lib/postgresql/data   # in-memory; goes away after the run
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test

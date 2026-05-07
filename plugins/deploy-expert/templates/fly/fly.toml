@@ -1,0 +1,38 @@
+# fly.toml — Fly.io app config.
+# Deploy with: flyctl deploy --remote-only
+# Manage env: flyctl secrets set KEY=VALUE   (or via scripts/deploy.sh secrets-sync)
+
+app = "{{APP_NAME}}"
+primary_region = "{{FLY_REGION}}"   # e.g. "iad", "sjc", "ord"
+
+[build]
+  # Fly will build the Dockerfile in repo root by default.
+
+[env]
+  PORT = "8080"
+  NODE_ENV = "production"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 512
+
+# If you need a persistent disk:
+# [mounts]
+#   source = "{{APP_NAME}}_data"
+#   destination = "/data"

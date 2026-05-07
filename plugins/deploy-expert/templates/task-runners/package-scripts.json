@@ -1,0 +1,15 @@
+{
+  "_comment": "Merge these into your package.json `scripts` block. deploy-expert will do this for you on /deploy-init.",
+  "scripts": {
+    "deploy:dev":  "scripts/deploy.sh dev up",
+    "deploy:prod": "scripts/deploy.sh prod up",
+    "deploy:test": "scripts/deploy.sh test up",
+    "build:dev":   "scripts/deploy.sh dev build",
+    "build:prod":  "scripts/deploy.sh prod build",
+    "logs:dev":    "scripts/deploy.sh dev logs",
+    "logs:prod":   "scripts/deploy.sh prod logs",
+    "down:dev":    "scripts/deploy.sh dev down",
+    "down:prod":   "scripts/deploy.sh prod down",
+    "secrets-sync:prod": "scripts/deploy.sh prod secrets-sync"
+  }
+}

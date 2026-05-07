@@ -1,0 +1,49 @@
+# Dotfiles & local
+.git
+.gitignore
+.DS_Store
+.idea
+.vscode
+*.swp
+
+# Build artifacts
+node_modules
+dist
+build
+.next
+.nuxt
+out
+target
+
+# Python
+.venv
+venv
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Go
+bin
+vendor
+
+# Test
+coverage
+.nyc_output
+
+# Config (NEVER bake secrets into images)
+.env
+.env.*
+!.env.example
+config/
+deploy.config.yaml
+
+# Logs
+*.log
+logs
+
+# Docs that don't need to be in the image
+README*.md
+docs/

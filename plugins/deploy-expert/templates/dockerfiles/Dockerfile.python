@@ -1,0 +1,48 @@
+# Multi-stage Python Dockerfile (uv-based).
+# Falls back to pip if you don't use uv — comment one block, uncomment the other.
+
+ARG PYTHON_VERSION=3.12
+
+# ---- builder ---------------------------------------------------------------
+FROM python:${PYTHON_VERSION}-slim-bookworm AS builder
+WORKDIR /app
+
+# uv is fast; if you don't want it, see the pip block below.
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+ENV UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON_DOWNLOADS=never
+
+# Layer cache: install deps before copying source
+COPY pyproject.toml uv.lock* ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-install-project --no-dev
+
+COPY . .
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
+
+# ---- runtime ---------------------------------------------------------------
+FROM python:${PYTHON_VERSION}-slim-bookworm AS runtime
+WORKDIR /app
+
+RUN groupadd --system --gid 1001 app \
+ && useradd --system --uid 1001 --gid app --shell /sbin/nologin app
+
+# Copy the entire app + .venv from builder
+COPY --from=builder --chown=app:app /app /app
+
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PORT=8000
+
+USER app
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health').read()" || exit 1
+
+# Replace with your entry point
+CMD ["python", "-m", "myapp"]

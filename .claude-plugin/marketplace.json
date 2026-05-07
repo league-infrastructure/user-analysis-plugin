@@ -8,6 +8,11 @@
       "name": "ua-framework",
       "source": "./plugins/ua-framework",
       "description": "A three-stage AI-assisted framework that guides students through product development from initial idea to specification and wireframes."
+    },
+    {
+      "name": "deploy-expert",
+      "source": "./plugins/deploy-expert",
+      "description": "Docker-based deployment expert: scaffolds Dockerfiles, compose files, and a one-command-per-environment dispatcher for Docker / Swarm / Fly.io / Render. Wires config to dotconfig with .env fallback."
     }
   ]
 }

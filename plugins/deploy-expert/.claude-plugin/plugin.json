@@ -1,0 +1,9 @@
+{
+  "name": "deploy-expert",
+  "version": "0.1.0",
+  "description": "Docker-based deployment expert: scaffolds Dockerfiles, compose files, and a one-command-per-environment dispatcher for Docker / Swarm / Fly.io / Render. Wires config to dotconfig with .env fallback.",
+  "author": {
+    "name": "Eric Busboom",
+    "email": "eric.busboom@jointheleague.org"
+  }
+}
